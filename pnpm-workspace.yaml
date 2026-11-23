@@ -1,0 +1,8 @@
+minimumReleaseAgeExclude:
+  - '@barpraza/*'
+  - amqplib@2.4.1
+allowBuilds:
+  esbuild: true
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
