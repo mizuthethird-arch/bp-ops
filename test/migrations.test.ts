@@ -31,7 +31,7 @@ describe('migrations', () => {
     await runMigrations(db.pool, 'migrations');
     const [tables] = await db.pool.query<RowDataPacket[]>('SHOW TABLES');
     const names = tables.map((row) => String(Object.values(row)[0]));
-    expect(names).toEqual(expect.arrayContaining(['outbox', 'inbox', 'idempotency_keys']));
+    expect(names).toEqual(expect.arrayContaining(['outbox', 'inbox', 'idempotency_keys', 'audit_log']));
   });
 
   it('gives outbox and inbox the columns that service-kit reads and writes', async () => {
@@ -48,9 +48,27 @@ describe('migrations', () => {
     expect(rows.map((row) => String(row['Field']))).toEqual(['key', 'scope', 'request_hash', 'response', 'expires_at']);
   });
 
+  it('gives audit_log the columns the consumer writes and GET /audit-log reads', async () => {
+    const [rows] = await db.pool.query<RowDataPacket[]>('SHOW COLUMNS FROM audit_log');
+    expect(rows.map((row) => String(row['Field']))).toEqual([
+      'id',
+      'venue_id',
+      'service',
+      'actor_kind',
+      'actor_id',
+      'action',
+      'entity',
+      'entity_id',
+      'data',
+      'ip_hash',
+      'request_id',
+      'created_at',
+    ]);
+  });
+
   it('gives the same schema after up, down and up', async () => {
     const first = await schema();
-    await migrateDown(db.pool, 2, 'migrations');
+    await migrateDown(db.pool, 3, 'migrations');
     expect(await schema()).toEqual([]);
     await runMigrations(db.pool, 'migrations');
     expect(await schema()).toEqual(first);
