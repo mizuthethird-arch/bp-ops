@@ -1,4 +1,4 @@
-import { createLogger, type Broker } from '@barpraza/service-kit';
+import { createAuth, createLogger, type Broker } from '@barpraza/service-kit';
 import { expectMatchesOpenApi, startMysql, type MysqlHandle, type TestDatabase } from '@barpraza/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,7 +21,8 @@ const broker = (up: boolean): Broker =>
     channel: () => (up ? Promise.resolve({ close: () => Promise.resolve() }) : Promise.reject(new Error('down'))),
   }) as unknown as Broker;
 
-const app = (up: boolean) => buildApp('bp-ops', db.pool, createLogger('silent'), broker(up));
+const auth = createAuth({ jwksUrl: 'http://127.0.0.1:1/jwks', issuer: 'https://identity.test' });
+const app = (up: boolean) => buildApp('bp-ops', db.pool, createLogger('silent'), broker(up), auth);
 
 describe('health contract of bp-ops', () => {
   it.each([
