@@ -19,6 +19,7 @@ let rabbit: RabbitHandle;
 let broker: Broker;
 let relay: Relay;
 let consumer: Consumer;
+const errors: unknown[] = [];
 
 beforeAll(async () => {
   mysql = await startMysql();
@@ -27,7 +28,7 @@ beforeAll(async () => {
   broker = createBroker(rabbit.url, { declareExchanges: true });
   relay = createRelay({ pool: db.pool, broker, intervalMs: 50 });
   relay.start();
-  consumer = await startAuditConsumer(db.pool, broker);
+  consumer = await startAuditConsumer(db.pool, broker, (error) => errors.push(error));
 });
 afterAll(async () => {
   await consumer.stop();
@@ -103,7 +104,14 @@ describe('audit.entry consumer', () => {
   });
 
   it('keeps no password, pin, token, code or cookie value in any row', async () => {
-    const data = { password: 'hunter2', pin: '4821', token: 'tok-9f', code: '918273', cookie: 'sid-77', reason: 'forgot' };
+    const data = {
+      password: 'hunter2',
+      pin: '4821',
+      token: 'tok-9f',
+      code: '918273',
+      cookie: 'sid-77',
+      reason: 'forgot',
+    };
     await withTransaction(db.pool, (tx) => identityAudit(tx, { action: 'password.reset', data }));
     const [row] = await waitForRows('action = ?', ['password.reset']);
     const text = JSON.stringify(row);
@@ -114,7 +122,12 @@ describe('audit.entry consumer', () => {
   it('stores staff.signed_in as an audit row of the staff member', async () => {
     const outbox = createOutbox({ producer: 'identity', venueId: 'bar-praza' });
     await withTransaction(db.pool, (tx) =>
-      outbox.enqueue(tx, 'staff.signed_in', { staff_id: 'staff-2', device_id: 'device-1', method: 'pin', surface: 'console' }),
+      outbox.enqueue(tx, 'staff.signed_in', {
+        staff_id: 'staff-2',
+        device_id: 'device-1',
+        method: 'pin',
+        surface: 'console',
+      }),
     );
     const [row] = await waitForRows('action = ?', ['staff.signed_in']);
     expect(row).toMatchObject({
@@ -153,5 +166,6 @@ describe('audit.entry consumer', () => {
       'session.revoked',
     ]);
     expect(rows[0]?.['n']).toBe(1);
+    expect(errors).toEqual([]);
   });
 });

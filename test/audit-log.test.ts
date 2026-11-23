@@ -155,6 +155,7 @@ describe('GET /audit-log', () => {
     ['from that is not a date', '?from=yesterday'],
     ['to that is not a date', '?to=tomorrow'],
     ['cursor that is not ours', '?cursor=not-a-cursor'],
+    ['cursor with a bad date', `?cursor=${Buffer.from('yesterday|abc').toString('base64url')}`],
     ['a filter given twice', '?actor=a&actor=b'],
   ])('answers 400 validation_error for %s', async (_name, query) => {
     const res = await get(query);
@@ -169,7 +170,10 @@ describe('GET /audit-log', () => {
     expect(none.body.error.code).toBe('session_expired');
     const customer = await get('', `bp_staff=${await jwks.signCustomerToken()}`);
     expect(customer.status).toBe(401);
-    const expired = await get('', `bp_staff=${await jwks.signStaffToken({ role: 'owner', perms: ['audit.view'], expiresInSeconds: -60 })}`);
+    const expired = await get(
+      '',
+      `bp_staff=${await jwks.signStaffToken({ role: 'owner', perms: ['audit.view'], expiresInSeconds: -60 })}`,
+    );
     expect(expired.status).toBe(401);
     expectMatchesOpenApi(expired, 'ops', 'getAuditLog');
   });
