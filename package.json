@@ -10,6 +10,7 @@
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "migrate": "bp-migrate",
+    "seed": "echo bp-ops has no reference data to seed",
     "test": "vitest run",
     "coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/test-report.json",
     "lint": "eslint .",

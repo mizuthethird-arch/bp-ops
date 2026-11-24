@@ -20,9 +20,7 @@ describe('ci.yml', () => {
   });
 
   it('calls the shared service-ci workflow with the repo secrets', () => {
-    expect(workflow.jobs['service-ci'].uses).toBe(
-      'mizuthethird-arch/bp-platform/.github/workflows/service-ci.yml@main',
-    );
+    expect(workflow.jobs['service-ci'].uses).toBe('mizuthethird-arch/bp-platform/.github/workflows/service-ci.yml@dev');
     expect(workflow.jobs['service-ci'].secrets).toBe('inherit');
   });
 });
@@ -43,6 +41,27 @@ describe('the scripts service-ci calls', () => {
     const config = readFileSync('eslint.config.js', 'utf8');
     expect(config).toContain('no-explicit-any');
     expect(config).toContain('no-non-null-assertion');
+  });
+});
+
+describe('files the shared CI checks out', () => {
+  it('are not linted: bp-platform and the base and head copies of the contract job', () => {
+    const config = readFileSync('eslint.config.js', 'utf8');
+    for (const dir of ['.bp-platform', '.base', '.head']) expect(config).toContain(`'${dir}'`);
+  });
+
+  it('are not format-checked either', () => {
+    const ignored = readFileSync('.prettierignore', 'utf8')
+      .split('\n')
+      .map((line) => line.trim());
+    for (const dir of ['.bp-platform', '.base', '.head']) expect(ignored).toContain(dir);
+  });
+});
+
+describe('runtime image', () => {
+  it('ships without npm, whose bundled packages fail the Trivy scan', () => {
+    const runtime = readFileSync('Dockerfile', 'utf8').split('AS runtime')[1] ?? '';
+    expect(runtime).toContain('rm -rf /usr/local/lib/node_modules/npm');
   });
 });
 
