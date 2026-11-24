@@ -12,13 +12,13 @@ The Bar Praza ops service. It holds the platform tables (audit log, exports, fea
 
 | `GET /api/v1/audit-log` | Staff with `audit.view`: the venue's audit rows, newest first, filtered by `actor`, `entity`, `action`, `from` and `to`, with a `cursor` and at most 100 rows per page. |
 
-| Route                             | Answer                                                                                                                              |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/feature-flags`       | Any signed-in staff: `{items:[{key, enabled}]}` of the venue, `Cache-Control: private, max-age=60`.                                 |
+| Route                             | Answer                                                                                                                                  |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/feature-flags`       | Any signed-in staff: `{items:[{key, enabled}]}` of the venue, `Cache-Control: private, max-age=60`.                                     |
 | `POST /api/v1/ops/exports`        | A service with scope `exports.write` sends the CSV rows; ops writes the CSV to the `bp-exports` bucket and returns a 15 min signed URL. |
-| `GET /api/v1/ops/exports/{id}`    | Staff with `reports.view`: the export of their venue with a new signed URL (null unless ready).                                     |
-| `POST /api/v1/share-links`        | Staff with `stock.manage`: creates a link and returns the token once; only its SHA-256 hash is stored. Default life 24 h.           |
-| `GET /api/v1/share-links/{token}` | Public: `{kind, ref_id}`, 404 for an unknown token, 410 `link_expired` after `expires_at`.                                          |
+| `GET /api/v1/ops/exports/{id}`    | Staff with `reports.view`: the export of their venue with a new signed URL (null unless ready).                                         |
+| `POST /api/v1/share-links`        | Staff with `stock.manage`: creates a link and returns the token once; only its SHA-256 hash is stored. Default life 24 h.               |
+| `GET /api/v1/share-links/{token}` | Public: `{kind, ref_id}`, 404 for an unknown token, 410 `link_expired` after `expires_at`.                                              |
 
 The contract is `openapi/ops.yaml` in `@barpraza/contracts`.
 
