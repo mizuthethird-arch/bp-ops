@@ -81,6 +81,7 @@ describe('migrations', () => {
     ['feature_flags', ['venue_id', 'key', 'enabled', 'updated_by', 'updated_at']],
     ['exports', ['id', 'venue_id', 'kind', 'status', 's3_key', 'requested_by', 'expires_at']],
     ['share_links', ['token_hash', 'kind', 'ref_id', 'expires_at']],
+    ['jobs', ['name', 'run_key', 'status', 'started_at', 'finished_at', 'error']],
   ])('gives %s the columns of the blueprint', async (table, columns) => {
     const [rows] = await db.pool.query<RowDataPacket[]>(`SHOW COLUMNS FROM ${String(table)}`);
     expect(rows.map((row) => String(row['Field']))).toEqual(columns);
@@ -88,7 +89,7 @@ describe('migrations', () => {
 
   it('gives the same schema after up, down and up', async () => {
     const first = await schema();
-    await migrateDown(db.pool, 6, 'migrations');
+    await migrateDown(db.pool, 7, 'migrations');
     expect(await schema()).toEqual([]);
     await runMigrations(db.pool, 'migrations');
     expect(await schema()).toEqual(first);

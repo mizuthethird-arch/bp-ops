@@ -2,7 +2,9 @@ import {
   createAuth,
   createBroker,
   createLogger,
+  createOutbox,
   createPool,
+  createRelay,
   listenForShutdown,
   loadConfig,
 } from '@barpraza/service-kit';
@@ -19,6 +21,7 @@ const config = loadConfig({
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY: z.string().min(1),
   S3_SECRET_KEY: z.string().min(1),
+  VENUE_ID: z.string().min(1),
 });
 const logger = createLogger(config.LOG_LEVEL);
 const pool = createPool(config);
@@ -35,7 +38,14 @@ const store = createS3ObjectStore({
 const consumer = await startAuditConsumer(pool, broker, (error) =>
   logger.error({ err: error }, 'audit consumer failed'),
 );
-const server = buildApp(config.SERVICE_NAME, pool, logger, broker, auth, store).listen(config.PORT, () => {
+const relay = createRelay({ pool, broker, onError: (error) => logger.error({ err: error }, 'outbox relay failed') });
+relay.start();
+const jobs = {
+  outbox: createOutbox({ producer: 'ops', venueId: config.VENUE_ID }),
+  venueId: config.VENUE_ID,
+  now: () => new Date(),
+};
+const server = buildApp(config.SERVICE_NAME, pool, logger, broker, auth, store, jobs).listen(config.PORT, () => {
   logger.info({ port: config.PORT }, 'listening');
 });
-listenForShutdown({ server, pool, logger, consumers: [consumer, { stop: () => broker.close() }] });
+listenForShutdown({ server, pool, logger, consumers: [consumer, relay, { stop: () => broker.close() }] });
