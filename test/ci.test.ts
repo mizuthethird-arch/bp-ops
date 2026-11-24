@@ -20,9 +20,7 @@ describe('ci.yml', () => {
   });
 
   it('calls the shared service-ci workflow with the repo secrets', () => {
-    expect(workflow.jobs['service-ci'].uses).toBe(
-      'mizuthethird-arch/bp-platform/.github/workflows/service-ci.yml@dev',
-    );
+    expect(workflow.jobs['service-ci'].uses).toBe('mizuthethird-arch/bp-platform/.github/workflows/service-ci.yml@dev');
     expect(workflow.jobs['service-ci'].secrets).toBe('inherit');
   });
 });
