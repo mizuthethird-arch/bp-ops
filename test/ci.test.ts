@@ -51,6 +51,12 @@ describe('files the shared CI checks out', () => {
     const config = readFileSync('eslint.config.js', 'utf8');
     for (const dir of ['.bp-platform', '.base', '.head']) expect(config).toContain(`'${dir}'`);
   });
+
+  it('are not format-checked either', () => {
+    const ignored = readFileSync('.prettierignore', 'utf8').split(/?
+/);
+    for (const dir of ['.bp-platform', '.base', '.head']) expect(ignored).toContain(dir);
+  });
 });
 
 describe('runtime image', () => {
