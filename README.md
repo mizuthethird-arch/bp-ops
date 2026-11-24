@@ -12,6 +12,14 @@ The Bar Praza ops service. It holds the platform tables (audit log, exports, fea
 
 | `GET /api/v1/audit-log` | Staff with `audit.view`: the venue's audit rows, newest first, filtered by `actor`, `entity`, `action`, `from` and `to`, with a `cursor` and at most 100 rows per page. |
 
+| Route                             | Answer                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/feature-flags`       | Any signed-in staff: `{items:[{key, enabled}]}` of the venue, `Cache-Control: private, max-age=60`.                                 |
+| `POST /api/v1/ops/exports`        | A service with scope `exports.write` sends the CSV rows; ops writes the CSV to the `bp-exports` bucket and returns a 15 min signed URL. |
+| `GET /api/v1/ops/exports/{id}`    | Staff with `reports.view`: the export of their venue with a new signed URL (null unless ready).                                     |
+| `POST /api/v1/share-links`        | Staff with `stock.manage`: creates a link and returns the token once; only its SHA-256 hash is stored. Default life 24 h.           |
+| `GET /api/v1/share-links/{token}` | Public: `{kind, ref_id}`, 404 for an unknown token, 410 `link_expired` after `expires_at`.                                          |
+
 The contract is `openapi/ops.yaml` in `@barpraza/contracts`.
 
 ## Audit log
@@ -20,7 +28,11 @@ The queue `ops.events` is bound to `audit.#`, `staff.signed_in` and `device.revo
 
 ## Tables
 
-`migrations/0001_init.sql` creates `outbox` and `inbox`; `0002_idempotency_keys.sql` creates `idempotency_keys`, used by `idempotent()` from service-kit; `0003_audit_log.sql` creates `audit_log`. Every migration has a script in `migrations/down`. `pnpm migrate up` runs them; `ops-migrate` in bp-platform does it before the service starts.
+`migrations/0001_init.sql` creates `outbox` and `inbox`; `0002_idempotency_keys.sql` creates `idempotency_keys`, used by `idempotent()` from service-kit; `0003_audit_log.sql` creates `audit_log`; `0004` to `0006` create `feature_flags`, `exports` and `share_links`. Every migration has a script in `migrations/down`. `pnpm migrate up` runs them; `ops-migrate` in bp-platform does it before the service starts.
+
+## Object storage
+
+Exports go through the `ObjectStore` port (`src/ports/object-store.ts`); `src/infrastructure/s3-object-store.ts` talks to SeaweedFS with `PROVIDER_S3=mock`. It reads `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT` (host written into signed URLs), `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY`. The share-link token never reaches logs: service-kit hides it in the request URL.
 
 ## Run
 

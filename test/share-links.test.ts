@@ -46,7 +46,10 @@ afterAll(async () => {
 
 async function create(payload: unknown = { kind: 'shopping_list', ref_id: 'list-1' }, perms = ['stock.manage']) {
   const cookie = `bp_staff=${await jwks.signStaffToken({ role: 'owner', perms })}`;
-  return request(app).post('/api/v1/share-links').set('Cookie', cookie).send(payload as object);
+  return request(app)
+    .post('/api/v1/share-links')
+    .set('Cookie', cookie)
+    .send(payload as object);
 }
 
 describe('POST /share-links', () => {
@@ -56,7 +59,9 @@ describe('POST /share-links', () => {
     expectMatchesOpenApi(res, 'ops', 'postShareLinks');
     const token = String(res.body.token);
     expect(token.length).toBeGreaterThanOrEqual(43);
-    const [rows] = await db.pool.query<RowDataPacket[]>('SELECT * FROM share_links WHERE token_hash = ?', [sha256(token)]);
+    const [rows] = await db.pool.query<RowDataPacket[]>('SELECT * FROM share_links WHERE token_hash = ?', [
+      sha256(token),
+    ]);
     expect(rows[0]).toMatchObject({ kind: 'shopping_list', ref_id: 'list-1' });
     expect(JSON.stringify(rows)).not.toContain(token);
   });
@@ -64,7 +69,8 @@ describe('POST /share-links', () => {
   it('lasts 24 hours unless ttl_minutes says otherwise', async () => {
     const day = await create();
     const short = await create({ kind: 'shopping_list', ref_id: 'list-1', ttl_minutes: 10 });
-    const minutes = (res: { body: { expires_at: string } }) => Math.round((new Date(res.body.expires_at).getTime() - Date.now()) / 60_000);
+    const minutes = (res: { body: { expires_at: string } }) =>
+      Math.round((new Date(res.body.expires_at).getTime() - Date.now()) / 60_000);
     expect(minutes(day)).toBe(1440);
     expect(minutes(short)).toBe(10);
   });

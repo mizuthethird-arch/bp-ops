@@ -53,11 +53,22 @@ beforeEach(() => {
   failPut = false;
 });
 
-const body = { venue_id: BAR_PRAZA_VENUE_ID, kind: 'orders', requested_by: 'staff-1', rows: [['id', 'total'], ['1', '12.50']] };
+const body = {
+  venue_id: BAR_PRAZA_VENUE_ID,
+  kind: 'orders',
+  requested_by: 'staff-1',
+  rows: [
+    ['id', 'total'],
+    ['1', '12.50'],
+  ],
+};
 
 async function post(payload: unknown = body, scope = 'exports.write') {
   const token = await jwks.signServiceToken({ sub: 'reports', scope });
-  return request(app).post('/api/v1/ops/exports').set('Authorization', `Bearer ${token}`).send(payload as object);
+  return request(app)
+    .post('/api/v1/ops/exports')
+    .set('Authorization', `Bearer ${token}`)
+    .send(payload as object);
 }
 
 async function get(id: string, perms = ['reports.view']) {
@@ -72,7 +83,11 @@ describe('POST /ops/exports', () => {
     expectMatchesOpenApi(res, 'ops', 'postOpsExports');
     expect(res.body).toMatchObject({ kind: 'orders', status: 'ready' });
     expect(puts).toEqual([
-      { key: `${BAR_PRAZA_VENUE_ID}/orders/${String(res.body.id)}.csv`, body: 'id,total\r\n1,12.50\r\n', contentType: 'text/csv; charset=utf-8' },
+      {
+        key: `${BAR_PRAZA_VENUE_ID}/orders/${String(res.body.id)}.csv`,
+        body: 'id,total\r\n1,12.50\r\n',
+        contentType: 'text/csv; charset=utf-8',
+      },
     ]);
     expect(signed[0]?.seconds).toBe(900);
     expect(res.body.url).toContain('X-Amz-Expires=900');

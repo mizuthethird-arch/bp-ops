@@ -3,7 +3,12 @@ import { toCsv } from '../src/domain/csv.js';
 
 describe('toCsv', () => {
   it('joins cells with commas and rows with CRLF', () => {
-    expect(toCsv([['id', 'total'], ['1', '12.50']])).toBe('id,total\r\n1,12.50\r\n');
+    expect(
+      toCsv([
+        ['id', 'total'],
+        ['1', '12.50'],
+      ]),
+    ).toBe('id,total\r\n1,12.50\r\n');
   });
 
   it('quotes cells with a comma, a quote or a line break and doubles the quotes', () => {

@@ -52,9 +52,18 @@ describe('GET /feature-flags', () => {
     await db.pool.query(
       'INSERT INTO feature_flags (venue_id, `key`, enabled, updated_by, updated_at) VALUES (?, ?, ?, ?, NOW(3)), (?, ?, ?, ?, NOW(3)), (?, ?, ?, ?, NOW(3))',
       [
-        BAR_PRAZA_VENUE_ID, 'kds', 1, 'staff-1',
-        BAR_PRAZA_VENUE_ID, 'booking', 0, 'staff-1',
-        'other-venue', 'secret', 1, 'staff-9',
+        BAR_PRAZA_VENUE_ID,
+        'kds',
+        1,
+        'staff-1',
+        BAR_PRAZA_VENUE_ID,
+        'booking',
+        0,
+        'staff-1',
+        'other-venue',
+        'secret',
+        1,
+        'staff-9',
       ],
     );
     const cookie = `bp_staff=${await jwks.signStaffToken({ role: 'floor', perms: [] })}`;
