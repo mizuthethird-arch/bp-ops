@@ -53,8 +53,10 @@ describe('files the shared CI checks out', () => {
   });
 
   it('are not format-checked either', () => {
-    const ignored = readFileSync('.prettierignore', 'utf8').split(/?
-/);
+    const ignored = readFileSync('.prettierignore', 'utf8')
+      .split('
+')
+      .map((line) => line.trim());
     for (const dir of ['.bp-platform', '.base', '.head']) expect(ignored).toContain(dir);
   });
 });
