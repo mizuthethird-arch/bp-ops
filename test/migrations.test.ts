@@ -40,6 +40,7 @@ describe('migrations', () => {
         'feature_flags',
         'exports',
         'share_links',
+        'jobs',
       ]),
     );
   });
