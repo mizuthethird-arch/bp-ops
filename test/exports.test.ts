@@ -12,6 +12,7 @@ import type { RowDataPacket } from 'mysql2';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { jobsSettings } from './jobs-settings.js';
 import type { ObjectStore } from '../src/ports/object-store.js';
 
 let mysql: MysqlHandle;
@@ -40,7 +41,7 @@ beforeAll(async () => {
   db = await mysql.createDatabase({ migrationsDir: 'migrations' });
   jwks = await startTestJwks();
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
-  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, store);
+  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, store, jobsSettings);
 });
 afterAll(async () => {
   await jwks.close();

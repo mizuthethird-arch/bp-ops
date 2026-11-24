@@ -26,9 +26,13 @@ The contract is `openapi/ops.yaml` in `@barpraza/contracts`.
 
 The queue `ops.events` is bound to `audit.#`, `staff.signed_in` and `device.revoked` (`src/consumers/audit.ts`). Each message becomes one row of `audit_log`, with the message id as row id, so a repeated message adds nothing. Services write entries with `createAudit` from service-kit; see `docs/audit-log.md` in bp-platform. The route needs `JWKS_URL` and `JWT_ISSUER` to verify the access token.
 
+## Jobs
+
+`POST /internal/jobs/close-business-day` needs a service token with the `jobs.run` scope and refuses any request with a cookie (403). It is not routed by the gateway; the `scheduler` container of bp-platform calls it at 06:00 Europe/Madrid. Without `business_date` it closes the day before today in Madrid. The primary key (name, run_key) lets only one runner claim a date: a second call for a done date returns the same run, a call while another runner works on it gets 409 `job_running`, and a failed date can run again. The run turns done in the same transaction that writes `business_day.closed` to the outbox, and the outbox relay publishes it. `VENUE_ID` is the venue the event names.
+
 ## Tables
 
-`migrations/0001_init.sql` creates `outbox` and `inbox`; `0002_idempotency_keys.sql` creates `idempotency_keys`, used by `idempotent()` from service-kit; `0003_audit_log.sql` creates `audit_log`; `0004` to `0006` create `feature_flags`, `exports` and `share_links`. Every migration has a script in `migrations/down`. `pnpm migrate up` runs them; `ops-migrate` in bp-platform does it before the service starts.
+`migrations/0001_init.sql` creates `outbox` and `inbox`; `0002_idempotency_keys.sql` creates `idempotency_keys`, used by `idempotent()` from service-kit; `0003_audit_log.sql` creates `audit_log`; `0004` to `0006` create `feature_flags`, `exports` and `share_links`; `0007_jobs.sql` creates `jobs`, one row per (name, run_key). Every migration has a script in `migrations/down`. `pnpm migrate up` runs them; `ops-migrate` in bp-platform does it before the service starts.
 
 ## Object storage
 

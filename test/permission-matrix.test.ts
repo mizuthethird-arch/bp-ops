@@ -5,6 +5,7 @@ import request from 'supertest';
 import { parse } from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { jobsSettings } from './jobs-settings.js';
 import type { ObjectStore } from '../src/ports/object-store.js';
 
 type Spec = { paths: Record<string, Record<string, { 'x-access': string; 'x-skeleton'?: boolean }>> };
@@ -24,7 +25,7 @@ beforeAll(async () => {
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
   const broker = { channel: () => Promise.resolve({ close: () => Promise.resolve() }) } as unknown as Broker;
   const store: ObjectStore = { put: () => Promise.resolve(), signedGetUrl: () => Promise.resolve('') };
-  app = buildApp('bp-ops', {} as never, createLogger('silent'), broker, auth, store);
+  app = buildApp('bp-ops', {} as never, createLogger('silent'), broker, auth, store, jobsSettings);
 });
 afterAll(() => jwks.close());
 
