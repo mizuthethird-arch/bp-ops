@@ -1,5 +1,11 @@
 import { createAuth, createLogger, type Broker } from '@barpraza/service-kit';
-import { checkPermissionMatrix, permissionCases, startTestJwks, type TestJwks } from '@barpraza/testing';
+import {
+  checkPermissionMatrix,
+  permissionCases,
+  routesMissingFromContract,
+  startTestJwks,
+  type TestJwks,
+} from '@barpraza/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { jobsSettings } from './jobs-settings.js';
@@ -24,5 +30,9 @@ describe('permission matrix generated from ops.yaml', () => {
 
   it('refuses every caller the contract does not allow', async () => {
     expect(await checkPermissionMatrix(app, 'ops', jwks)).toEqual([]);
+  });
+
+  it('registers no route the contract does not declare', () => {
+    expect(routesMissingFromContract(app, 'ops')).toEqual([]);
   });
 });

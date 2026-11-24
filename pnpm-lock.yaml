@@ -201,8 +201,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@barpraza/testing':
-        specifier: 0.4.1
-        version: 0.4.1(@types/node@26.6.6)(bare-buffer@3.7.3)
+        specifier: 0.5.0
+        version: 0.5.0(@types/node@26.6.6)(bare-buffer@3.7.3)
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.15.0)
@@ -355,8 +355,8 @@ packages:
     resolution: {integrity: sha512-zIhIhU1KB+4LU0b4waElkpeFWNSCYIPtOYMH/pLyHbIeLtq58m0IbSGiFjnTeHyvgxsTmiNIPDr7vGE/+tuzAw==}
     hasBin: true
 
-  '@barpraza/testing@0.4.1':
-    resolution: {integrity: sha512-OMjlYZVgJ9Snpy3XjTXh9aEsVJUQDBWiOdOEcUGvp1DZ4VqaQ2G/Vf0lau4+CdpfPln+YcVMWINOLE/LQhO4yg==}
+  '@barpraza/testing@0.5.0':
+    resolution: {integrity: sha512-3WD3aCAes8NPEWWNJ+FMAWmvXgs66DMIW/kshnaUPZTO75LmfAnj+eyHS7AwEqwWjfttIUafROdJPy7i5gUmGg==}
 
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
@@ -2886,7 +2886,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@barpraza/testing@0.4.1(@types/node@26.6.6)(bare-buffer@3.7.3)':
+  '@barpraza/testing@0.5.0(@types/node@26.6.6)(bare-buffer@3.7.3)':
     dependencies:
       '@barpraza/contracts': 0.5.0
       '@barpraza/service-kit': 0.10.0(@types/node@26.6.6)
