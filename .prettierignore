@@ -4,3 +4,6 @@ node_modules
 .pnpm-store
 pnpm-lock.yaml
 secrets
+.bp-platform
+.base
+.head
