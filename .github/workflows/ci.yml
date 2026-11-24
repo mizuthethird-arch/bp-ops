@@ -8,5 +8,5 @@ on:
 
 jobs:
   service-ci:
-    uses: mizuthethird-arch/bp-platform/.github/workflows/service-ci.yml@main
+    uses: mizuthethird-arch/bp-platform/.github/workflows/service-ci.yml@dev
     secrets: inherit
