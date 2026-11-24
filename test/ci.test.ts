@@ -46,6 +46,20 @@ describe('the scripts service-ci calls', () => {
   });
 });
 
+describe('files the shared CI checks out', () => {
+  it('are not linted: bp-platform and the base and head copies of the contract job', () => {
+    const config = readFileSync('eslint.config.js', 'utf8');
+    for (const dir of ['.bp-platform', '.base', '.head']) expect(config).toContain(`'${dir}'`);
+  });
+});
+
+describe('runtime image', () => {
+  it('ships without npm, whose bundled packages fail the Trivy scan', () => {
+    const runtime = readFileSync('Dockerfile', 'utf8').split('AS runtime')[1] ?? '';
+    expect(runtime).toContain('rm -rf /usr/local/lib/node_modules/npm');
+  });
+});
+
 describe('pnpm 12 everywhere', () => {
   it('is pinned in package.json', () => {
     expect(pkg.packageManager).toMatch(/^pnpm@12\.\d+\.\d+$/);
