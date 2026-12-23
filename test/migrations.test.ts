@@ -87,9 +87,26 @@ describe('migrations', () => {
     expect(rows.map((row) => String(row['Field']))).toEqual(columns);
   });
 
+  it('turns on the features of the forecast, the drafts and the purchases, and keeps a flag somebody turned off', async () => {
+    const flags = async () => {
+      const [rows] = await db.pool.query<RowDataPacket[]>('SELECT `key`, enabled FROM feature_flags ORDER BY `key`');
+      return rows.map((row) => [row['key'], row['enabled']]);
+    };
+    expect(await flags()).toEqual([
+      ['intel.ai_drafts', 1],
+      ['intel.forecast', 1],
+      ['procurement.margins', 1],
+      ['procurement.purchase_orders', 1],
+      ['procurement.supplier_invoices', 1],
+    ]);
+    await db.pool.query("UPDATE feature_flags SET enabled = 0 WHERE `key` = 'intel.forecast'");
+    await runMigrations(db.pool, 'migrations');
+    expect(await flags()).toContainEqual(['intel.forecast', 0]);
+  });
+
   it('gives the same schema after up, down and up', async () => {
     const first = await schema();
-    await migrateDown(db.pool, 7, 'migrations');
+    await migrateDown(db.pool, 8, 'migrations');
     expect(await schema()).toEqual([]);
     await runMigrations(db.pool, 'migrations');
     expect(await schema()).toEqual(first);

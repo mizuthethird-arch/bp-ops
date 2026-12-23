@@ -3,6 +3,8 @@ import { expectMatchesOpenApi, startMysql, type MysqlHandle, type TestDatabase }
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import type { ObjectStore } from '../src/ports/object-store.js';
+import { jobsSettings } from './jobs-settings.js';
 
 let mysql: MysqlHandle;
 let db: TestDatabase;
@@ -22,7 +24,8 @@ const broker = (up: boolean): Broker =>
   }) as unknown as Broker;
 
 const auth = createAuth({ jwksUrl: 'http://127.0.0.1:1/jwks', issuer: 'https://identity.test' });
-const app = (up: boolean) => buildApp('bp-ops', db.pool, createLogger('silent'), broker(up), auth);
+const store: ObjectStore = { put: () => Promise.resolve(), signedGetUrl: () => Promise.resolve('') };
+const app = (up: boolean) => buildApp('bp-ops', db.pool, createLogger('silent'), broker(up), auth, store, jobsSettings);
 
 describe('health contract of bp-ops', () => {
   it.each([

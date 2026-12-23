@@ -11,6 +11,8 @@ import {
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import type { ObjectStore } from '../src/ports/object-store.js';
+import { jobsSettings } from './jobs-settings.js';
 
 let mysql: MysqlHandle;
 let db: TestDatabase;
@@ -65,12 +67,14 @@ async function seed(): Promise<void> {
   );
 }
 
+const store: ObjectStore = { put: () => Promise.resolve(), signedGetUrl: () => Promise.resolve('') };
+
 beforeAll(async () => {
   mysql = await startMysql();
   db = await mysql.createDatabase({ migrationsDir: 'migrations' });
   jwks = await startTestJwks();
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
-  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth);
+  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, store, jobsSettings);
   ownerCookie = `bp_staff=${await jwks.signStaffToken({ role: 'owner', perms: ['audit.view'] })}`;
   await seed();
 });

@@ -25,6 +25,7 @@ const store: ObjectStore = { put: () => Promise.resolve(), signedGetUrl: () => P
 beforeAll(async () => {
   mysql = await startMysql();
   db = await mysql.createDatabase({ migrationsDir: 'migrations' });
+  await db.pool.query('DELETE FROM feature_flags');
   jwks = await startTestJwks();
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
   app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, store, jobsSettings);
@@ -87,5 +88,25 @@ describe('GET /feature-flags', () => {
     const customer = `bp_staff=${await jwks.signCustomerToken()}`;
     expect((await get(customer)).status).toBe(401);
     expect((await get()).status).toBe(401);
+  });
+});
+
+describe('GET /internal/feature-flags', () => {
+  const read = async (scope: string, cookie?: string) => {
+    const token = await jwks.signServiceToken({ sub: 'intel', scope });
+    const call = request(app).get('/internal/feature-flags').set('Authorization', `Bearer ${token}`);
+    return cookie === undefined ? call : call.set('Cookie', cookie);
+  };
+
+  it('gives another service the flags of the venue', async () => {
+    const res = await read('flags.read');
+    expect(res.status).toBe(200);
+    expectMatchesOpenApi(res, 'ops', 'getInternalFeatureFlags');
+    expect(res.body.items).toContainEqual({ key: 'kds', enabled: true });
+  });
+
+  it('refuses another scope and a browser', async () => {
+    expect((await read('jobs.run')).status).toBe(403);
+    expect((await read('flags.read', 'a=1')).status).toBe(403);
   });
 });

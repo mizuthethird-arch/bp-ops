@@ -1,8 +1,9 @@
 import { AppError, type createAuth, type DbPool, type Outbox } from '@barpraza/service-kit';
-import type { Express, NextFunction, Request, Response } from 'express';
+import type { Express } from 'express';
 import { z } from 'zod';
 import { closeBusinessDay } from '../application/close-business-day.js';
 import { previousBusinessDate } from '../domain/business-date.js';
+import { refuseCookies } from './service-only.js';
 
 export interface JobsSettings {
   outbox: Pick<Outbox, 'enqueue'>;
@@ -11,12 +12,6 @@ export interface JobsSettings {
 }
 
 const closeRequest = z.object({ business_date: z.iso.date().optional() });
-
-/** /internal/* is for services on the compose network only: a request that carries a browser cookie is refused. */
-function refuseCookies(req: Request, _res: Response, next: NextFunction): void {
-  if (req.headers.cookie) throw new AppError('forbidden', 'Forbidden');
-  next();
-}
 
 /** POST /internal/jobs/close-business-day for a service with the jobs.run scope. Not routed by the gateway. */
 export function registerJobs(
