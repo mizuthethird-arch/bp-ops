@@ -12,6 +12,7 @@ import type { RowDataPacket } from 'mysql2';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import { approvalsSettings } from './approvals-settings.js';
 import { closeBusinessDay } from '../src/application/close-business-day.js';
 import type { ObjectStore } from '../src/ports/object-store.js';
 
@@ -30,11 +31,8 @@ beforeAll(async () => {
   db = await mysql.createDatabase({ migrationsDir: 'migrations' });
   jwks = await startTestJwks();
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
-  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, store, {
-    outbox,
-    venueId: BAR_PRAZA_VENUE_ID,
-    now: () => new Date('2026-11-20T05:00:00Z'),
-  });
+  const jobs = { outbox, venueId: BAR_PRAZA_VENUE_ID, now: () => new Date('2026-11-20T05:00:00Z') };
+  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, store, jobs, approvalsSettings());
 });
 afterAll(async () => {
   await jwks.close();

@@ -1,0 +1,20 @@
+CREATE TABLE approvals (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  venue_id CHAR(36) NOT NULL,
+  action VARCHAR(10) NOT NULL,
+  order_id CHAR(36) NOT NULL,
+  order_number VARCHAR(20) NOT NULL,
+  detail VARCHAR(600) NOT NULL,
+  payload JSON NOT NULL,
+  status ENUM('pending', 'running', 'approved', 'rejected', 'failed', 'expired') NOT NULL DEFAULT 'pending',
+  requested_by VARCHAR(36) NOT NULL,
+  requested_by_name VARCHAR(120) NOT NULL,
+  decided_by VARCHAR(36) NULL,
+  decided_by_name VARCHAR(120) NULL,
+  created_at DATETIME(3) NOT NULL,
+  expires_at DATETIME(3) NOT NULL,
+  decided_at DATETIME(3) NULL,
+  open_request VARCHAR(50) GENERATED ALWAYS AS (IF(status IN ('pending', 'running'), CONCAT(action, ':', order_id), NULL)) STORED,
+  UNIQUE KEY uq_approvals_open_request (open_request),
+  KEY idx_approvals_waiting (venue_id, status, created_at)
+);
