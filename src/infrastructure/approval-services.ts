@@ -20,9 +20,15 @@ const orderSchema = z
   .object({
     venue_id: z.string(),
     number: z.string(),
+    status: z.string(),
     items: z.array(z.object({ id: z.string(), name: z.string() })),
   })
-  .transform((order) => ({ venueId: order.venue_id, number: order.number, lines: order.items }));
+  .transform((order) => ({
+    venueId: order.venue_id,
+    number: order.number,
+    status: order.status,
+    lines: order.items,
+  }));
 
 const refusalSchema = z.object({ error: z.object({ code: z.string() }) });
 

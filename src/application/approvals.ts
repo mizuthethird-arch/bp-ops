@@ -55,6 +55,12 @@ const toBody = (row: ApprovalRow) => ({
   expires_at: row.expires_at.toISOString(),
 });
 
+/** Ordering cancels an order only from these states. A ticket of the staff is open, and its lines are voided one by one. */
+const CANCELLABLE = ['new', 'preparing', 'ready'];
+
+const refusedByOrder = (code: string) =>
+  new Refusal(409, 'action_refused', 'The order does not allow it now', { details: { code } });
+
 const alreadyDecided = () => new Refusal(409, 'already_decided', 'Someone already decided this request');
 
 /** Requests to cancel or comp an order that a person with the permission approves with their PIN. */
@@ -127,7 +133,7 @@ export function createApprovals({ pool, outbox, services, now }: ApprovalsDeps) 
       return;
     }
     await finish(row, 'failed', approver, actor, { refusal });
-    throw new Refusal(409, 'action_refused', 'The order does not allow it now', { details: { code: refusal } });
+    throw refusedByOrder(refusal);
   }
 
   return {
@@ -143,6 +149,7 @@ export function createApprovals({ pool, outbox, services, now }: ApprovalsDeps) 
         services.listPeopleWith(PERMISSIONS[input.action]),
       ]);
       if (order?.venueId !== actor.venueId) throw new AppError('not_found', 'Order not found');
+      if (input.action === 'cancel' && !CANCELLABLE.includes(order.status)) throw refusedByOrder('invalid_transition');
       const id = randomUUID();
       const createdAt = now();
       await expireApprovals(pool, createdAt);

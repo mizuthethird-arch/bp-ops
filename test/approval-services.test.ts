@@ -77,11 +77,12 @@ describe('the staff', () => {
 });
 
 describe('the order', () => {
-  it('reads its venue, number and lines', async () => {
+  it('reads its venue, number, status and lines', async () => {
     answer.body = { venue_id: 'v1', number: '43', status: 'new', items: [{ id: 'l1', name: 'Pulpo', qty: 1 }] };
     expect(await services.findOrder(ORDER_ID)).toEqual({
       venueId: 'v1',
       number: '43',
+      status: 'new',
       lines: [{ id: 'l1', name: 'Pulpo' }],
     });
     expect(seen.url).toBe(`/ordering/internal/orders/${ORDER_ID}/total`);
