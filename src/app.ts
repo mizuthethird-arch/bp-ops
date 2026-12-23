@@ -25,7 +25,7 @@ export function buildApp(
     pingBroker: () => pingBroker(broker),
     routes: (app) => {
       registerAuditLog(app, pool, auth);
-      registerFeatureFlags(app, pool, auth);
+      registerFeatureFlags(app, pool, auth, jobs.venueId);
       registerExports(app, pool, auth, store);
       registerShareLinks(app, pool, auth);
       registerJobs(app, pool, auth, jobs);
