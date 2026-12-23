@@ -57,6 +57,7 @@ beforeEach(async () => {
   services.findOrder.mockResolvedValue({
     venueId: BAR_PRAZA_VENUE_ID,
     number: '43',
+    status: 'new',
     lines: [{ id: LINE_ID, name: 'Albariño · copa' }],
   });
   services.run.mockResolvedValue(null);
@@ -125,6 +126,25 @@ describe('POST /approvals', () => {
     expect(services.listPeopleWith).toHaveBeenCalledWith('payments.comp');
   });
 
+  it.each(['open', 'collected', 'paid', 'cancelled'])('takes no cancel of an order that is %s', async (status) => {
+    services.findOrder.mockResolvedValue({ venueId: BAR_PRAZA_VENUE_ID, number: '43', status, lines: [] });
+    const res = await call('post', '', CANCEL);
+    expect(res.status).toBe(409);
+    expectMatchesOpenApi(res, 'ops', 'postApprovals');
+    expect(res.body.error).toMatchObject({ code: 'action_refused', details: { code: 'invalid_transition' } });
+    expect(await pending()).toEqual([]);
+  });
+
+  it.each(['new', 'preparing', 'ready'])('takes a cancel of an order that is %s', async (status) => {
+    services.findOrder.mockResolvedValue({ venueId: BAR_PRAZA_VENUE_ID, number: '43', status, lines: [] });
+    await ask();
+  });
+
+  it('takes a comp of an open ticket', async () => {
+    services.findOrder.mockResolvedValue({ venueId: BAR_PRAZA_VENUE_ID, number: '43', status: 'open', lines: [] });
+    await ask(COMP);
+  });
+
   it('refuses the same action on the order while it waits, and takes another one', async () => {
     await ask();
     const again = await call('post', '', CANCEL);
@@ -144,7 +164,7 @@ describe('POST /approvals', () => {
   it('answers 404 for an unknown order and for an order of another venue', async () => {
     services.findOrder.mockResolvedValueOnce(null);
     expect((await call('post', '', CANCEL)).status).toBe(404);
-    services.findOrder.mockResolvedValueOnce({ venueId: randomUUID(), number: '1', lines: [] });
+    services.findOrder.mockResolvedValueOnce({ venueId: randomUUID(), number: '1', status: 'new', lines: [] });
     expect((await call('post', '', CANCEL)).status).toBe(404);
     expect(await pending()).toEqual([]);
   });
@@ -158,7 +178,12 @@ describe('POST /approvals', () => {
   });
 
   it('answers 500 and saves nothing when the request does not fit', async () => {
-    services.findOrder.mockResolvedValueOnce({ venueId: BAR_PRAZA_VENUE_ID, number: '9'.repeat(30), lines: [] });
+    services.findOrder.mockResolvedValueOnce({
+      venueId: BAR_PRAZA_VENUE_ID,
+      number: '9'.repeat(30),
+      status: 'new',
+      lines: [],
+    });
     expect((await call('post', '', CANCEL)).status).toBe(500);
     expect(await pending()).toEqual([]);
   });

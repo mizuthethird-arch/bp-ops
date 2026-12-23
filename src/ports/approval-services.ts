@@ -16,6 +16,7 @@ export interface Person {
 export interface Order {
   venueId: string;
   number: string;
+  status: string;
   lines: { id: string; name: string }[];
 }
 
