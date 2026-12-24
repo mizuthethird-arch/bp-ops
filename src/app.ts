@@ -32,7 +32,7 @@ export function buildApp(
       registerFeatureFlags(app, { pool, auth, jobs, csrf: approvals.csrf, staffCookie: approvals.staffCookie });
       registerExports(app, pool, auth, store);
       registerShareLinks(app, pool, auth);
-      registerJobs(app, pool, auth, jobs);
+      registerJobs(app, { pool, auth, jobs, csrf: approvals.csrf, staffCookie: approvals.staffCookie });
       registerApprovals(app, { auth, ...approvals });
       registerSync(app, { auth, sync, csrf: approvals.csrf, staffCookie: approvals.staffCookie });
     },
