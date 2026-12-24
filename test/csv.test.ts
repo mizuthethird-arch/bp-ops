@@ -15,12 +15,48 @@ describe('toCsv', () => {
     expect(toCsv([['a,b', 'say "hi"', 'x\ny']])).toBe('"a,b","say ""hi""","x\ny"\r\n');
   });
 
-  it.each(['=SUM(A1)', '+1', '@cmd', '-cmd', '\tx'])('stops %s from running as a formula', (cell) => {
-    expect(toCsv([[cell]])).toBe(`'${cell}\r\n`);
+  it('quotes commas and quotes and neutralises formulas, but keeps negative numbers', () => {
+    expect(toCsv([['a,b', 'say "hi"', '=1+1', '+x', '@y', '-z', '-5']])).toBe(
+      `"a,b","say ""hi""",'=1+1,'+x,'@y,'-z,-5\r\n`,
+    );
   });
 
-  it('keeps negative numbers as they are', () => {
-    expect(toCsv([['-5.00']])).toBe('-5.00\r\n');
+  it.each(['=SUM(A1)', '+1', '@cmd', '-cmd', '\tx', '＝1', '＋1', '－1', '＠cmd'])(
+    'stops %j from running as a formula',
+    (text) => {
+      expect(toCsv([[text]])).toBe(`'${text}\r\n`);
+    },
+  );
+
+  it.each(['-', '--5', '-5+1', '-2-3', '-5 kg', '-1.2.3', "-1+cmd|' /C calc'!A0"])(
+    'treats %j as text, not as a negative number',
+    (text) => {
+      expect(toCsv([[text]])).toBe(`'${text}\r\n`);
+    },
+  );
+
+  it.each([
+    ['a;b', '"a;b"'],
+    ['a\rb', '"a\rb"'],
+    ['\r=1', '"\'\r=1"'],
+    ['\n=1', '"\'\n=1"'],
+    ['=A("b";1)', '"\'=A(""b"";1)"'],
+    ['-1;2', '"\'-1;2"'],
+    ['-5\n', '"\'-5\n"'],
+  ])('quotes %j', (text, cell) => {
+    expect(toCsv([[text, 'x']])).toBe(`${cell},x\r\n`);
+  });
+
+  it.each([
+    ['-5', '-5'],
+    ['-5.00', '-5.00'],
+    ['-0,5', '"-0,5"'],
+  ])('keeps the negative number %j without a quote mark', (text, cell) => {
+    expect(toCsv([[text]])).toBe(`${cell}\r\n`);
+  });
+
+  it('leaves a sign in the middle as it is', () => {
+    expect(toCsv([['Ana-Luz', 'a=b', '1+1', 'ana@example.test']])).toBe('Ana-Luz,a=b,1+1,ana@example.test\r\n');
   });
 
   it('gives an empty file for no rows', () => {
