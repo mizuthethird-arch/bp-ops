@@ -24,7 +24,7 @@ export interface ScheduledJob {
 /** Every job of the schedule with how its last run went. */
 export async function listSchedule(pool: DbPool): Promise<ScheduledJob[]> {
   const lastRuns = await listLastRuns(pool);
-  return [JOB_NAME, ...REPORTED_JOBS].map((name) => {
+  return ([JOB_NAME, ...REPORTED_JOBS] as const).map((name) => {
     const last = lastRuns.find((run) => run.name === name);
     return { name, runs_at: TIMES[name], status: last?.status ?? null, last_run_at: last?.last_run_at ?? null };
   });
