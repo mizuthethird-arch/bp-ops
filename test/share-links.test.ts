@@ -13,7 +13,7 @@ import type { RowDataPacket } from 'mysql2';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { approvalsSettings } from './approvals-settings.js';
+import { approvalsSettings, noSync } from './approvals-settings.js';
 import { jobsSettings } from './jobs-settings.js';
 import type { ObjectStore } from '../src/ports/object-store.js';
 
@@ -38,7 +38,17 @@ beforeAll(async () => {
     },
   });
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
-  app = buildApp('bp-ops', db.pool, createLogger('info', logs), broker, auth, store, jobsSettings, approvalsSettings());
+  app = buildApp(
+    'bp-ops',
+    db.pool,
+    createLogger('info', logs),
+    broker,
+    auth,
+    store,
+    jobsSettings,
+    approvalsSettings(),
+    noSync,
+  );
 });
 afterAll(async () => {
   await jwks.close();

@@ -7,9 +7,10 @@ import { registerExports } from './http/exports.js';
 import { registerFeatureFlags } from './http/feature-flags.js';
 import { registerJobs, type JobsSettings } from './http/jobs.js';
 import { registerShareLinks } from './http/share-links.js';
+import { registerSync, type SyncRouteDeps } from './http/sync.js';
 import type { ObjectStore } from './ports/object-store.js';
 
-/** Builds the Express app of bp-ops: health routes from service-kit, where /readyz checks MySQL and RabbitMQ, and the audit log, feature flags, exports, share-link, job and approval routes. */
+/** Builds the Express app of bp-ops: health routes from service-kit, where /readyz checks MySQL and RabbitMQ, and the audit log, feature flags, exports, share-link, job, approval and sync routes. */
 export function buildApp(
   serviceName: string,
   pool: DbPool,
@@ -19,6 +20,7 @@ export function buildApp(
   store: ObjectStore,
   jobs: JobsSettings,
   approvals: Omit<ApprovalsRoutesDeps, 'auth'>,
+  sync: SyncRouteDeps['sync'],
 ): Express {
   return createService({
     serviceName,
@@ -32,6 +34,7 @@ export function buildApp(
       registerShareLinks(app, pool, auth);
       registerJobs(app, pool, auth, jobs);
       registerApprovals(app, { auth, ...approvals });
+      registerSync(app, { auth, sync, csrf: approvals.csrf, staffCookie: approvals.staffCookie });
     },
   });
 }

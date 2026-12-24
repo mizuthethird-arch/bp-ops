@@ -1,5 +1,6 @@
 import { createApprovals } from '../src/application/approvals.js';
 import type { ApprovalsRoutesDeps } from '../src/http/approvals.js';
+import type { Sync } from '../src/application/sync.js';
 import type { ApprovalServices } from '../src/ports/approval-services.js';
 import type { DbPool } from '@barpraza/service-kit';
 import { jobsSettings } from './jobs-settings.js';
@@ -21,3 +22,6 @@ export function approvalsSettings(
     staffCookie: 'bp_staff',
   };
 }
+
+/** For the tests of the other routes. */
+export const noSync: Sync = unused;

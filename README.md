@@ -26,6 +26,10 @@ The contract is `openapi/ops.yaml` in `@barpraza/contracts`.
 
 The queue `ops.events` is bound to `audit.#`, `staff.signed_in` and `device.revoked` (`src/consumers/audit.ts`). Each message becomes one row of `audit_log`, with the message id as row id, so a repeated message adds nothing. Services write entries with `createAudit` from service-kit; see `docs/audit-log.md` in bp-platform. The route needs `JWKS_URL` and `JWT_ISSUER` to verify the access token.
 
+## Taps without network
+
+`POST /api/v1/sync` replays the status taps that a console kept while it had no network, for staff with `console.status`. Each tap has its own id and is applied once, in order, through `POST /internal/orders/{id}/status` of bp-ordering (scope `orders.status`). A tap that the order refuses is a `conflict` and changes nothing. When ordering does not answer, that tap and the ones after it answer `retry`. `sync_ops` keeps them 30 days. Money never goes through here: payments need the network.
+
 ## Jobs
 
 `POST /internal/jobs/close-business-day` needs a service token with the `jobs.run` scope and refuses any request with a cookie (403). It is not routed by the gateway; the `scheduler` container of bp-platform calls it at 06:00 Europe/Madrid. Without `business_date` it closes the day before today in Madrid. The primary key (name, run_key) lets only one runner claim a date: a second call for a done date returns the same run, a call while another runner works on it gets 409 `job_running`, and a failed date can run again. The run turns done in the same transaction that writes `business_day.closed` to the outbox, and the outbox relay publishes it. `VENUE_ID` is the venue the event names.

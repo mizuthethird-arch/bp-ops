@@ -13,8 +13,10 @@ import { Redis } from 'ioredis';
 import { z } from 'zod';
 import { buildApp } from './app.js';
 import { createApprovals } from './application/approvals.js';
+import { createSync } from './application/sync.js';
 import { startAuditConsumer } from './consumers/audit.js';
 import { createApprovalServices } from './infrastructure/approval-services.js';
+import { createOrderMoves } from './infrastructure/order-moves.js';
 import { createS3ObjectStore } from './infrastructure/s3-object-store.js';
 
 const STAFF_COOKIE = '__Host-bp_s_at';
@@ -86,7 +88,12 @@ const approvals = {
   csrf: { allowedOrigins: config.CSRF_ALLOWED_ORIGINS, cookieName: '__Host-bp_csrf' },
   staffCookie: STAFF_COOKIE,
 };
-const server = buildApp(config.SERVICE_NAME, pool, logger, broker, auth, store, jobs, approvals).listen(
+const sync = createSync({
+  pool,
+  now: jobs.now,
+  moveOrder: createOrderMoves({ orderingUrl: config.ORDERING_URL, getServiceToken: auth.getServiceToken }),
+});
+const server = buildApp(config.SERVICE_NAME, pool, logger, broker, auth, store, jobs, approvals, sync).listen(
   config.PORT,
   () => {
     logger.info({ port: config.PORT }, 'listening');
