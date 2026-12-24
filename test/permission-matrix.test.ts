@@ -36,7 +36,7 @@ afterAll(() => jwks.close());
 
 describe('permission matrix generated from ops.yaml', () => {
   it('covers every built route that is not public', () => {
-    expect(new Set(permissionCases('ops').map((c) => `${c.method} ${c.url}`)).size).toBe(11);
+    expect(new Set(permissionCases('ops').map((c) => `${c.method} ${c.url}`)).size).toBe(12);
   });
 
   it('refuses every caller the contract does not allow', async () => {
