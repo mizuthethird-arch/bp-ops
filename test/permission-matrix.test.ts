@@ -8,7 +8,7 @@ import {
 } from '@barpraza/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
-import { approvalsSettings } from './approvals-settings.js';
+import { approvalsSettings, noSync } from './approvals-settings.js';
 import { jobsSettings } from './jobs-settings.js';
 import type { ObjectStore } from '../src/ports/object-store.js';
 
@@ -20,13 +20,23 @@ beforeAll(async () => {
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
   const broker = { channel: () => Promise.resolve({ close: () => Promise.resolve() }) } as unknown as Broker;
   const store: ObjectStore = { put: () => Promise.resolve(), signedGetUrl: () => Promise.resolve('') };
-  app = buildApp('bp-ops', {} as never, createLogger('silent'), broker, auth, store, jobsSettings, approvalsSettings());
+  app = buildApp(
+    'bp-ops',
+    {} as never,
+    createLogger('silent'),
+    broker,
+    auth,
+    store,
+    jobsSettings,
+    approvalsSettings(),
+    noSync,
+  );
 });
 afterAll(() => jwks.close());
 
 describe('permission matrix generated from ops.yaml', () => {
   it('covers every built route that is not public', () => {
-    expect(new Set(permissionCases('ops').map((c) => `${c.method} ${c.url}`)).size).toBe(10);
+    expect(new Set(permissionCases('ops').map((c) => `${c.method} ${c.url}`)).size).toBe(11);
   });
 
   it('refuses every caller the contract does not allow', async () => {

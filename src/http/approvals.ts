@@ -1,9 +1,10 @@
 import { AppError, type createAuth } from '@barpraza/service-kit';
-import type { ErrorRequestHandler, Express, Request, Response } from 'express';
+import type { ErrorRequestHandler, Express } from 'express';
 import { z } from 'zod';
-import { Refusal, type Actor, type Approvals } from '../application/approvals.js';
+import { Refusal, type Approvals } from '../application/approvals.js';
 import { ServiceUnavailable } from '../ports/approval-services.js';
-import { readCookie, requireCsrf, type CsrfOptions } from './csrf.js';
+import { actorOf } from './actor.js';
+import { requireCsrf, type CsrfOptions } from './csrf.js';
 
 const MAX_CENTS = 1_000_000;
 const reason = z.enum(['regular_customer', 'long_wait', 'bar_error', 'staff']);
@@ -52,19 +53,6 @@ const approvalErrors: ErrorRequestHandler = (error, _req, res, next) => {
 export function registerApprovals(app: Express, { auth, approvals, csrf, staffCookie }: ApprovalsRoutesDeps): void {
   const canAsk = auth.requireStaff('orders.take');
 
-  /** The staff member and the name in the token that requireStaff already verified. */
-  function actorOf(req: Request, res: Response): Actor {
-    const staff = res.locals.staff as { userId: string; venueId: string };
-    const payload = String(readCookie(req, staffCookie).split('.')[1]);
-    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>;
-    return {
-      id: staff.userId,
-      name: typeof claims['name'] === 'string' ? claims['name'].slice(0, 120) : '',
-      venueId: staff.venueId,
-      requestId: String(res.locals.requestId),
-    };
-  }
-
   app.get('/api/v1/approvals', auth.requireStaff('audit.view'), async (_req, res) => {
     res.json({ items: await approvals.list((res.locals.staff as { venueId: string }).venueId) });
   });
@@ -72,13 +60,13 @@ export function registerApprovals(app: Express, { auth, approvals, csrf, staffCo
   app.post('/api/v1/approvals', canAsk, requireCsrf(csrf), async (req, res) => {
     const parsed = approvalInput.safeParse(req.body);
     if (!parsed.success) throw new AppError('validation_error', 'Choose cancel with a reason, or a comp');
-    res.status(201).json(await approvals.request(parsed.data, actorOf(req, res)));
+    res.status(201).json(await approvals.request(parsed.data, actorOf(req, res, staffCookie)));
   });
 
   app.post('/api/v1/approvals/:id/decide', canAsk, requireCsrf(csrf), async (req, res) => {
     const parsed = decisionInput.safeParse(req.body);
     if (!parsed.success) throw new AppError('validation_error', 'Approve with a person and their PIN, or reject');
-    res.json(await approvals.decide(String(req.params['id']), parsed.data, actorOf(req, res)));
+    res.json(await approvals.decide(String(req.params['id']), parsed.data, actorOf(req, res, staffCookie)));
   });
 
   app.use('/api/v1/approvals', approvalErrors);

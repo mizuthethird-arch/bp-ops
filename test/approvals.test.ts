@@ -14,7 +14,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { ServiceUnavailable } from '../src/ports/approval-services.js';
-import { approvalsSettings, CSRF_COOKIE, ORIGIN } from './approvals-settings.js';
+import { approvalsSettings, CSRF_COOKIE, noSync, ORIGIN } from './approvals-settings.js';
 import { jobsSettings } from './jobs-settings.js';
 
 const MINUTE = 60_000;
@@ -45,7 +45,7 @@ beforeAll(async () => {
   jwks = await startTestJwks();
   const auth = createAuth({ jwksUrl: `${jwks.url}/jwks`, issuer: jwks.issuer });
   const settings = approvalsSettings(db.pool, services, () => new Date(now));
-  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, {} as never, jobsSettings, settings);
+  app = buildApp('bp-ops', db.pool, createLogger('silent'), broker, auth, {} as never, jobsSettings, settings, noSync);
 });
 beforeEach(async () => {
   now = START;

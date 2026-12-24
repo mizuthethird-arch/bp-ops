@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import type { ObjectStore } from '../src/ports/object-store.js';
-import { approvalsSettings } from './approvals-settings.js';
+import { approvalsSettings, noSync } from './approvals-settings.js';
 import { jobsSettings } from './jobs-settings.js';
 
 let mysql: MysqlHandle;
@@ -27,7 +27,17 @@ const broker = (up: boolean): Broker =>
 const auth = createAuth({ jwksUrl: 'http://127.0.0.1:1/jwks', issuer: 'https://identity.test' });
 const store: ObjectStore = { put: () => Promise.resolve(), signedGetUrl: () => Promise.resolve('') };
 const app = (up: boolean) =>
-  buildApp('bp-ops', db.pool, createLogger('silent'), broker(up), auth, store, jobsSettings, approvalsSettings());
+  buildApp(
+    'bp-ops',
+    db.pool,
+    createLogger('silent'),
+    broker(up),
+    auth,
+    store,
+    jobsSettings,
+    approvalsSettings(),
+    noSync,
+  );
 
 describe('health contract of bp-ops', () => {
   it.each([
