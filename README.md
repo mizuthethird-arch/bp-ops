@@ -12,14 +12,16 @@ The Bar Praza ops service. It holds the platform tables (audit log, exports, fea
 
 | `GET /api/v1/audit-log` | Staff with `audit.view`: the venue's audit rows, newest first, filtered by `actor`, `entity`, `action`, `from` and `to`, with a `cursor` and at most 100 rows per page. |
 
-| Route                               | Answer                                                                                                                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/feature-flags`         | Any signed-in staff: `{items:[{key, enabled}]}` of the venue, `Cache-Control: private, max-age=60`.                                     |
-| `PATCH /api/v1/feature-flags/{key}` | Staff with `settings.manage`: `{enabled}` turns a flag on or off and writes it in the audit log.                                        |
-| `POST /api/v1/ops/exports`          | A service with scope `exports.write` sends the CSV rows; ops writes the CSV to the `bp-exports` bucket and returns a 15 min signed URL. |
-| `GET /api/v1/ops/exports/{id}`      | Staff with `reports.view`: the export of their venue with a new signed URL (null unless ready).                                         |
-| `POST /api/v1/share-links`          | Staff with `stock.manage`: creates a link and returns the token once; only its SHA-256 hash is stored. Default life 24 h.               |
-| `GET /api/v1/share-links/{token}`   | Public: `{kind, ref_id}`, 404 for an unknown token, 410 `link_expired` after `expires_at`.                                              |
+| Route                                  | Answer                                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/feature-flags`            | Any signed-in staff: `{items:[{key, enabled}]}` of the venue, `Cache-Control: private, max-age=60`.                                            |
+| `PATCH /api/v1/feature-flags/{key}`    | Staff with `settings.manage`: `{enabled}` turns a flag on or off and writes it in the audit log.                                               |
+| `GET /api/v1/jobs`                     | Staff with `settings.manage`: the five nightly jobs with their time, the state of the last run and when it was. Never the reason of a failure. |
+| `POST /api/v1/jobs/close-business-day` | Staff with `settings.manage`: closes the last day whose 06:00 has passed and writes who asked for it in the audit log.                         |
+| `POST /api/v1/ops/exports`             | A service with scope `exports.write` sends the CSV rows; ops writes the CSV to the `bp-exports` bucket and returns a 15 min signed URL.        |
+| `GET /api/v1/ops/exports/{id}`         | Staff with `reports.view`: the export of their venue with a new signed URL (null unless ready).                                                |
+| `POST /api/v1/share-links`             | Staff with `stock.manage`: creates a link and returns the token once; only its SHA-256 hash is stored. Default life 24 h.                      |
+| `GET /api/v1/share-links/{token}`      | Public: `{kind, ref_id}`, 404 for an unknown token, 410 `link_expired` after `expires_at`.                                                     |
 
 The contract is `openapi/ops.yaml` in `@barpraza/contracts`.
 
@@ -36,6 +38,8 @@ With `RETENTION=on`, once a day `src/application/retention.ts` deletes the entri
 ## Jobs
 
 `POST /internal/jobs/close-business-day` needs a service token with the `jobs.run` scope and refuses any request with a cookie (403). It is not routed by the gateway; the `scheduler` container of bp-platform calls it at 06:00 Europe/Madrid. Without `business_date` it closes the day before today in Madrid. The primary key (name, run_key) lets only one runner claim a date: a second call for a done date returns the same run, a call while another runner works on it gets 409 `job_running`, and a failed date can run again. The run turns done in the same transaction that writes `business_day.closed` to the outbox, and the outbox relay publishes it. `VENUE_ID` is the venue the event names.
+
+`POST /internal/job-runs` (scope `jobs.run`) saves how a nightly job of another service went. The scheduler calls it after each one. There is one row per job and Madrid day; a second report replaces the first. The times of `src/application/schedule.ts` are those of `scheduler/crontab` in bp-platform.
 
 ## Tables
 
